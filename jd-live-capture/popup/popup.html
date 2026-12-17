@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>京东直播采集</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="header">
+    <h1>京东直播采集</h1>
+    <div class="version" id="version">加载中</div>
+  </div>
+
+  <div class="card hero">
+    <div>
+      <div class="hero-title" id="heroTitle">正在读取</div>
+      <div class="hero-subtitle" id="heroSubtitle"></div>
+    </div>
+    <div class="badge off" id="stateBadge">未知</div>
+  </div>
+
+  <div class="card room-picker">
+    <div class="field-label">采集服务</div>
+    <select id="environment"></select>
+    <div class="field-label gap">直播间</div>
+    <select id="roomSelect"></select>
+    <div class="actions gap">
+      <button class="primary" id="bindRoom">绑定直播间</button>
+      <button class="secondary" id="unbindRoom">解绑</button>
+    </div>
+  </div>
+
+  <div class="card status-lines" id="summary">加载中...</div>
+
+  <div class="actions footer">
+    <button class="secondary" id="refresh">刷新</button>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
