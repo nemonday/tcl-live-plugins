@@ -31,3 +31,23 @@ test("清单：每个采集服务的地址都已申请访问权限，否则面�
     assert.ok(manifest.host_permissions.includes(`${new URL(baseUrl).origin}/*`), `${baseUrl} 不在 host_permissions 里`);
   }
 });
+
+test("清单：登记的页面脚本都存在，各自只放进说好的京东页面，而且这些网站都申请过访问权限", () => {
+  // 每个页面脚本该匹配的页面：中控台页的钩子只放中控台、大屏页的钩子只放大屏，桥接脚本两个页面都要放
+  const expectedMatches = {
+    "jd-page/page-hook.js": ["https://jlive.jd.com/my/room*"],
+    "jd-page/danmaku-hook.js": ["https://jlive.jd.com/my/room*"],
+    "jd-page/overview-hook.js": ["https://jlive.jd.com/bigScreen*"],
+    "jd-page/page-bridge.js": ["https://jlive.jd.com/my/room*", "https://jlive.jd.com/bigScreen*"],
+  };
+  for (const entry of manifest.content_scripts) {
+    for (const file of entry.js) assert.ok(existsSync(pluginDir + file), `${file} 不存在`);
+    assert.deepEqual(entry.matches, expectedMatches[entry.js[0]], `${entry.js[0]} 的页面范围不对`);
+    for (const pattern of entry.matches) {
+      assert.ok(manifest.host_permissions.includes(`${new URL(pattern).origin}/*`), `${pattern} 的网站没在 host_permissions 里`);
+    }
+  }
+});
+test("清单：定时报版本的闹钟权限已申请", () => {
+  assert.ok(manifest.permissions.includes("alarms"), "alarms 权限缺失，定时报到跑不起来");
+});

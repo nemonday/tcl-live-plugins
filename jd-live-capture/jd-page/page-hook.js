@@ -1,0 +1,45 @@
+// 跑在京东直播后台页面（jlive.jd.com/my/room）里、和页面自己的代码在同一个环境的脚本：页面调「直播详情」接口拿到返回时，
+// 从返回里取出网页能播的地址，喊一声交给同页面里插件自己的脚本（page-bridge.js）。
+// 这里不能用 import，是普通脚本；取地址的规则挂在页面的全局对象 tclLivePage 上，测试直接调它
+// 只改写页面的 XMLHttpRequest、不改写 fetch：2026-12-17 在真实的京东后台页上核实过，页面调「直播详情」接口只用 XMLHttpRequest
+(function () {
+  const SOURCE = "tcl-live-plugin";
+  // 京东后台页的「直播详情」接口。页面还会调另一个详情接口 live_pc_liveDetail，那里面只有推拉流的 rtmp 地址，不看它
+  const DETAIL_API = "live_pc_getLiveDetailV2";
+
+  // 用途：从「直播详情」接口的返回里取出网页能播的地址 liveDetail.flvUrl。
+  // 同一份返回里还有 m3u8 的 pullUrl、rtmp 的推流地址 httpUrl、观众页 liveUrl，都不取。
+  // 返回是京东页面给的，解析失败只当没有：不是 JSON 或没有这一项，返回空串
+  function pickStreamUrl(text) {
+    let payload;
+    try { payload = JSON.parse(text); } catch { return ""; }
+    return payload.liveDetail?.flvUrl || "";
+  }
+
+  // 用途：把返回里认出来的播放地址喊给同页面里插件自己的脚本
+  function announce(text) {
+    const url = pickStreamUrl(text);
+    if (url) window.postMessage({ source: SOURCE, type: "stream", url }, window.location.origin);
+  }
+
+  // 用途：这个请求是不是在调京东的「直播详情」接口
+  function isDetailApi(rawUrl) {
+    const url = new URL(String(rawUrl), window.location.href);
+    return url.origin === "https://api.m.jd.com" && url.searchParams.get("functionId") === DETAIL_API;
+  }
+
+  const originalOpen = XMLHttpRequest.prototype.open;
+  const originalSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.detailApi = isDetailApi(url);
+    return originalOpen.call(this, method, url, ...rest);
+  };
+  XMLHttpRequest.prototype.send = function (...args) {
+    if (this.detailApi && (this.responseType === "" || this.responseType === "text")) {
+      this.addEventListener("load", () => announce(this.responseText));
+    }
+    return originalSend.apply(this, args);
+  };
+
+  window.tclLivePage = { pickStreamUrl };
+})();

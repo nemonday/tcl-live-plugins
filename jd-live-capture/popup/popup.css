@@ -10,12 +10,14 @@ h1 { font-size: 18px; margin: 0; color: #111827; }
 .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .badge.ok { background: #e8f7ed; color: #176b2c; }
 .badge.off { background: #eef0f4; color: #6b7280; }
+.badge.bad { background: #fdecea; color: #b42318; }
 .room-picker select { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 10px; font-size: 14px; background: white; }
 .field-label { font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 6px; }
 .gap { margin-top: 10px; }
 button { border: 0; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
 button.primary { background: #2563eb; color: white; }
 button.secondary { background: #edf0f5; color: #374151; }
+button.danger { background: #b42318; color: white; }
 button:disabled { cursor: default; opacity: 0.55; }
 .actions { display: flex; gap: 8px; }
 .actions button { flex: 1; }
