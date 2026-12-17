@@ -1,7 +1,7 @@
 // 本机设置读写的测试
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadSettings, saveSettings } from "../jd-live-capture/lib/settings.js";
+import { loadSettings, saveSettings } from "../../jd-live-capture/tools/settings.js";
 
 // 用途：造一个和 chrome.storage.local 行为一致的假存储
 function fakeStorage() {

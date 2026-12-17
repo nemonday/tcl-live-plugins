@@ -9,13 +9,17 @@
 ## 目录
 
 ```
-jd-live-capture/      京东插件，Chrome 里加载的就是这个目录
-  manifest.json       清单
-  background.js       后台脚本入口
-  popup/              面板：页面、样式、接线
-  lib/                面板和后台都能用的逻辑
-tests/                测试，一个被测模块一个文件
+jd-live-capture/        京东插件，Chrome 里加载的就是这个目录
+  manifest.json         清单：名字、权限、哪些脚本跑在哪里
+  background.js         后台入口（入口层）
+  popup/                面板：页面、样式、接线（入口层）
+  backend/              和后端打交道的客户端（通信层）
+  tools/                采集服务清单、本机设置读写（基础层）
+  icons/                图标
+tests/                  测试，目录和被测文件一一对应
 ```
+
+一件功能的逻辑以后放 `services/`（业务层），跑在京东页面里的脚本放 `jd-page/`。完整的分层规矩见 `AGENTS.md`。
 
 ## 安装（开发模式）
 

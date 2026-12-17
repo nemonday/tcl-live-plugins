@@ -1,7 +1,8 @@
 // 面板入口：选采集服务、选直播间；只做页面接线，逻辑在 lib 里
-import { ENVIRONMENTS } from "../lib/environments.js";
-import { loadSettings, saveSettings } from "../lib/settings.js";
-import { fetchOwnRooms, roomChoices } from "../lib/rooms.js";
+import { ENVIRONMENTS } from "../tools/environments.js";
+import { loadSettings, saveSettings } from "../tools/settings.js";
+import { fetchOwnRooms } from "../backend/rooms.js";
+import { roomChoices } from "./roomChoices.js";
 
 const versionEl = document.getElementById("version");
 const heroTitleEl = document.getElementById("heroTitle");
