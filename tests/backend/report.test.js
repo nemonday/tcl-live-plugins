@@ -1,7 +1,7 @@
 // 和后端打交道：插件报到接口、解绑接口、上报播放地址接口的测试
 import test from "node:test";
 import assert from "node:assert/strict";
-import { report, reportComment, reportOverview, reportScene, unbind } from "../../jd-live-capture/backend/report.js";
+import { report, reportComment, reportOverview, reportScene, reportStatus, unbind } from "../../jd-live-capture/backend/report.js";
 
 const baseUrl = "http://127.0.0.1:8000";
 
@@ -107,5 +107,15 @@ test("上报弹幕：只说是谁、哪间房、哪条弹幕，用 POST 发 JSON
   assert.deepEqual(calls[0].body, {
     device_id: "a1b2c3d4e5f6", live_room_id: 4810, msg_id: "msg-123", nick: "小明", content: "666", occurred_at: "2026-12-17T22:30:00+08:00",
   });
+  assert.deepEqual(result, { ok: true, data });
+});
+
+test("上报下播：只说是谁、哪间房、什么状态，用 POST 发 JSON", async () => {
+  const data = { roomId: 4810, state: "offline" };
+  const calls = stubFetch(200, { code: 0, message: "success", data });
+  const result = await reportStatus(baseUrl, { deviceId: "a1b2c3d4e5f6", liveRoomId: 4810, state: "offline" });
+  assert.equal(calls[0].url, `${baseUrl}/api/plugin/status`);
+  assert.equal(calls[0].method, "POST");
+  assert.deepEqual(calls[0].body, { device_id: "a1b2c3d4e5f6", live_room_id: 4810, state: "offline" });
   assert.deepEqual(result, { ok: true, data });
 });

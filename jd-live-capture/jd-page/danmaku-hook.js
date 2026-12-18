@@ -2,11 +2,20 @@
 // 页面自己连「主播弹幕」WebSocket（live-ws-anchor.jd.com），每收到一条观众发言帧，就解析出弹幕喊一声交给同页面里插件自己的脚本。
 // 这里不能用 import，是普通脚本；解析规则挂在页面的全局对象 tclLiveDanmaku 上，测试直接调它
 (function () {
+  const HOOK_VERSION = (window.__tclHookVersions && window.__tclHookVersions.danmaku) || null;
+  if (window.__tclDanmakuHookVersion === HOOK_VERSION && HOOK_VERSION !== null) return;
+  window.__tclDanmakuHookVersion = HOOK_VERSION;
   const SOURCE = "tcl-live-plugin";
   const ANCHOR_WS_HOST = "live-ws-anchor.jd.com";
+  const OFFLINE_GRACE_MS = 30 * 1000;
+  const OFFLINE_REPEAT_MS = 60 * 1000;
+  const PAGE_CHECK_MS = 10 * 1000;
   // 链路诊断计数：这条连接收到多少帧、解析出多少条弹幕、最后一帧什么时候。
   // 没人发弹幕时通道上还有统计/心跳帧，frames 在涨就说明在抓；挂在这里供只读诊断用
   const STATS = { frames: 0, danmaku: 0, lastAt: 0 };
+  let graceTimer = null;
+  let repeatTimer = null;
+  let pageChecked = false;
 
   // 用途：给没有消息 id 的帧合成一个稳定的 id（同一内容同一时刻重放时 id 相同，后端按它去重）
   function syntheticMsgId(tsMs, nick, content) {
@@ -55,11 +64,44 @@
     }
   }
 
+  // 用途：喊一声「下播了」给同页面里插件自己的脚本
+  function announceOffline() {
+    window.postMessage({ source: SOURCE, type: "livestatus", state: "offline" }, window.location.origin);
+  }
+
+  // 用途：停掉下播相关的两个定时器（页面重连了，或要重新计时）
+  function cancelOfflineTimers() {
+    if (graceTimer !== null) { clearTimeout(graceTimer); graceTimer = null; }
+    if (repeatTimer !== null) { clearInterval(repeatTimer); repeatTimer = null; }
+  }
+
+  // 用途：主播弹幕连接断开后给 30 秒宽限（网络抖动时页面自己会重连）；宽限期内没重连才算下播，
+  // 喊一声之后每 60 秒再喊一次，直到页面重连为止
+  function scheduleOfflineGrace() {
+    cancelOfflineTimers();
+    graceTimer = setTimeout(() => {
+      announceOffline();
+      repeatTimer = setInterval(announceOffline, OFFLINE_REPEAT_MS);
+    }, OFFLINE_GRACE_MS);
+  }
+
+  // 用途：页面在「已结束」状态下加载时，京东不会建主播弹幕连接，等不到断开信号——加载 10 秒后看一眼页面自己写的状态，
+  // 写着已结束就喊「下播」；只查一次
+  function checkPageEnded() {
+    if (pageChecked) return;
+    pageChecked = true;
+    const text = (document.body && document.body.innerText) || "";
+    if (/已结束|直播已结束/.test(text)) announceOffline();
+  }
+  setTimeout(checkPageEnded, PAGE_CHECK_MS);
+
   const OriginalWebSocket = window.WebSocket;
   function PatchedWebSocket(url, protocols) {
     const ws = protocols ? new OriginalWebSocket(url, protocols) : new OriginalWebSocket(url);
     if (!String(url).includes(ANCHOR_WS_HOST)) return ws;
     ws.addEventListener("message", (event) => announce(event, Date.now()));
+    ws.addEventListener("open", cancelOfflineTimers);
+    ws.addEventListener("close", scheduleOfflineGrace);
     return ws;
   }
   PatchedWebSocket.prototype = OriginalWebSocket.prototype;
@@ -69,5 +111,5 @@
   PatchedWebSocket.CLOSED = OriginalWebSocket.CLOSED;
   window.WebSocket = PatchedWebSocket;
 
-  window.tclLiveDanmaku = { parseComment, syntheticMsgId, stats: STATS };
+  window.tclLiveDanmaku = { parseComment, syntheticMsgId, checkPageEnded, stats: STATS };
 })();

@@ -10,4 +10,5 @@ window.addEventListener("message", (event) => {
     type: "page-comment",
     comment: { msgId: data.msgId, nick: data.nick, content: data.content, occurredAt: data.occurredAt },
   });
+  if (data.type === "livestatus") chrome.runtime.sendMessage({ type: "page-livestatus", state: data.state });
 });

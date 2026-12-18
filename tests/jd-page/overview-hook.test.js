@@ -121,3 +121,11 @@ test("页面用 fetch 调核心指标接口：不看返回、不喊（大屏页�
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(page.posted, []);
 });
+
+test("同版本重复注入跳过：版本标记相同就不重跑，页面上已挂的对象不被重建", () => {
+  const page = runPageScript();
+  page.context.window.tclBigScreen.marker = "old";
+  vm.runInContext("globalThis.__tclHookVersions = { overview: '0.7.5' }; globalThis.__tclOverviewHookVersion = '0.7.5';", page.context);
+  vm.runInContext(source, page.context);
+  assert.equal(plain(page.context.window.tclBigScreen.marker), "old");
+});

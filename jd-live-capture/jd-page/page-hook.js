@@ -3,6 +3,9 @@
 // 这里不能用 import，是普通脚本；取地址的规则挂在页面的全局对象 tclLivePage 上，测试直接调它
 // 只改写页面的 XMLHttpRequest、不改写 fetch：2026-12-17 在真实的京东后台页上核实过，页面调「直播详情」接口只用 XMLHttpRequest
 (function () {
+  const HOOK_VERSION = (window.__tclHookVersions && window.__tclHookVersions.page) || null;
+  if (window.__tclPageHookVersion === HOOK_VERSION && HOOK_VERSION !== null) return;
+  window.__tclPageHookVersion = HOOK_VERSION;
   const SOURCE = "tcl-live-plugin";
   // 京东后台页的「直播详情」接口。页面还会调另一个详情接口 live_pc_liveDetail，那里面只有推拉流的 rtmp 地址，不看它
   const DETAIL_API = "live_pc_getLiveDetailV2";

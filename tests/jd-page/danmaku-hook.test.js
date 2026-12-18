@@ -15,9 +15,12 @@ const commentFrame = (overrides = {}) => JSON.stringify({
   ...overrides,
 });
 
-// 用途：在一个假的后台页环境里跑一遍页面脚本。喊出来的消息进 posted；FakeWebSocket 是页面自己的 WebSocket
+// 用途：在一个假的后台页环境里跑一遍页面脚本。喊出来的消息进 posted；FakeWebSocket 是页面自己的 WebSocket；
+// setTimeout/setInterval 换成手动收集器，测试自己到点触发
 function runPageScript() {
   const posted = [];
+  const timers = [];
+  const clear = (timer) => { if (timer) timer.cleared = true; };
   class FakeWebSocket {
     static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
     constructor(url) { this.url = String(url); this.listeners = {}; }
@@ -27,15 +30,21 @@ function runPageScript() {
   const context = vm.createContext({
     JSON, console, Date,
     location: { href: "https://jlive.jd.com/my/room?id=49714559", origin: "https://jlive.jd.com" },
+    document: { body: { innerText: "" } },
     postMessage: (message) => posted.push(message),
+    setTimeout: (fn, ms) => { const timer = { fn, ms, kind: "timeout", cleared: false }; timers.push(timer); return timer; },
+    clearTimeout: clear,
+    setInterval: (fn, ms) => { const timer = { fn, ms, kind: "interval", cleared: false }; timers.push(timer); return timer; },
+    clearInterval: clear,
   });
   vm.runInContext("globalThis.window = globalThis;", context);
   vm.runInContext(`globalThis.WebSocket = ${FakeWebSocket.toString()};`, context);
   vm.runInContext(source, context);
-  return { context, posted };
+  return { context, posted, timers };
 }
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
+const fire = (timer) => { if (!timer.cleared) timer.fn(); };
 
 test("解析帧：chat_group_message 里的观众发言，取消息 id、昵称、内容、发言时刻", () => {
   const { context } = runPageScript();
@@ -99,4 +108,74 @@ test("页面连的不是主播弹幕 WS：不收帧、不喊、不计数", () =>
   ws.emit("message", { data: commentFrame() });
   assert.deepEqual(page.posted, []);
   assert.equal(page.context.window.tclLiveDanmaku.stats.frames, 0);
+});
+
+test("主播弹幕连接断开 30 秒没重连：喊「下播」；之后每 60 秒再喊，直到页面重连", () => {
+  const page = runPageScript();
+  const ws = new page.context.WebSocket(ANCHOR_WS);
+  ws.emit("open", {});
+  ws.emit("close", {});
+  assert.deepEqual(page.posted, []);
+
+  fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 30000));
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "livestatus", state: "offline" }]);
+
+  fire(page.timers.find((t) => t.kind === "interval"));
+  assert.equal(page.posted.length, 2);
+});
+
+test("断开 30 秒内页面重连了：不算下播，什么都不喊", () => {
+  const page = runPageScript();
+  const ws = new page.context.WebSocket(ANCHOR_WS);
+  ws.emit("open", {});
+  ws.emit("close", {});
+  const ws2 = new page.context.WebSocket(ANCHOR_WS);
+  ws2.emit("open", {});
+
+  fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 30000));
+  assert.deepEqual(page.posted, []);
+});
+
+test("不是主播弹幕连接的断开/重连：不触发下播", () => {
+  const page = runPageScript();
+  const ws = new page.context.WebSocket(OTHER_WS);
+  ws.emit("open", {});
+  ws.emit("close", {});
+
+  assert.equal(page.timers.length, 1);
+  assert.deepEqual(page.posted, []);
+});
+
+test("页面在「已结束」状态下加载：10 秒后看一眼页面，写着已结束就喊「下播」", () => {
+  const page = runPageScript();
+  page.context.document.body.innerText = "已结束（回放）";
+
+  fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 10000));
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "livestatus", state: "offline" }]);
+});
+
+test("页面在直播中加载：10 秒后检查，页面没写已结束，不喊下播", () => {
+  const page = runPageScript();
+  page.context.document.body.innerText = "正在直播";
+
+  fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 10000));
+  assert.deepEqual(page.posted, []);
+});
+
+test("页面已结束的检查只喊一次，重复触发不再喊", () => {
+  const page = runPageScript();
+  page.context.document.body.innerText = "直播已结束";
+  const checkTimer = page.timers.find((t) => t.kind === "timeout" && t.ms === 10000);
+
+  fire(checkTimer);
+  fire(checkTimer);
+  assert.equal(page.posted.length, 1);
+});
+
+test("同版本重复注入跳过：版本标记相同就不重跑，stats 不被重置", () => {
+  const page = runPageScript();
+  page.context.window.tclLiveDanmaku.stats.frames = 7;
+  vm.runInContext("globalThis.__tclHookVersions = { danmaku: '0.7.5' }; globalThis.__tclDanmakuHookVersion = '0.7.5';", page.context);
+  vm.runInContext(source, page.context);
+  assert.equal(plain(page.context.window.tclLiveDanmaku.stats.frames), 7);
 });

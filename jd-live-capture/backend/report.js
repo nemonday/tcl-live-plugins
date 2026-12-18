@@ -39,3 +39,8 @@ export function reportOverview(baseUrl, { deviceId, liveRoomId, minuteTs, metric
 export function reportComment(baseUrl, { deviceId, liveRoomId, msgId, nick, content, occurredAt }) {
   return post(baseUrl, "/api/plugin/comments", { device_id: deviceId, live_room_id: liveRoomId, msg_id: msgId, nick, content, occurred_at: occurredAt });
 }
+
+// 用途：报「我负责的房间下播了」
+export function reportStatus(baseUrl, { deviceId, liveRoomId, state }) {
+  return post(baseUrl, "/api/plugin/status", { device_id: deviceId, live_room_id: liveRoomId, state });
+}

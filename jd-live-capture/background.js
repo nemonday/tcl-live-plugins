@@ -5,6 +5,7 @@ import { loadSettings } from "./tools/settings.js";
 import { bindRoom, checkIn, unbindRoom } from "./services/binding.js";
 import { reportStream } from "./services/stream.js";
 import { reportComment } from "./services/danmaku.js";
+import { reportOffline } from "./services/livestatus.js";
 import { recordOverviewPart } from "./services/overview.js";
 import { reinjectBridges } from "./services/bridges.js";
 
@@ -49,6 +50,15 @@ chrome.runtime.onMessage.addListener((message) => {
   if (message.type !== "page-comment") return false;
   loadSettings(chrome.storage.local)
     .then((settings) => reportComment(chrome, ENVIRONMENTS[settings.environment].baseUrl, message.comment, randomValues));
+  return false;
+});
+
+// 用途：后台页面里的脚本发现主播弹幕连接断开没重连（下播了）（经 page-bridge.js 转来）：交给业务层上报。不需要回应
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type !== "page-livestatus") return false;
+  if (message.state !== "offline") return false;
+  loadSettings(chrome.storage.local)
+    .then((settings) => reportOffline(chrome, ENVIRONMENTS[settings.environment].baseUrl, randomValues));
   return false;
 });
 

@@ -4,6 +4,9 @@
 // 这里不能用 import，是普通脚本；补全点菜单的规则挂在页面的全局对象 tclBigScreen 上，测试直接调它
 // 只改写页面的 XMLHttpRequest、不改写 fetch：2026-12-17 在真实的大屏页上核实过，页面调大盘接口只用 XMLHttpRequest
 (function () {
+  const HOOK_VERSION = (window.__tclHookVersions && window.__tclHookVersions.overview) || null;
+  if (window.__tclOverviewHookVersion === HOOK_VERSION && HOOK_VERSION !== null) return;
+  window.__tclOverviewHookVersion = HOOK_VERSION;
   const SOURCE = "tcl-live-plugin";
   const CORE_API = "queryCoreIndexNamesData";
   const LAST5M_API = "queryOverviewLastFiveMinData";
