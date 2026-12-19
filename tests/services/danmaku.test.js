@@ -56,7 +56,7 @@ test("上报：被后端拒绝过（被接手、房间被删），不再上报",
 test("上报：后端说这间房归别的设备了（409），记下原因，之后不再上报", async () => {
   const chrome = chromeWith({ liveRoomId: 4810 });
   const calls = stubBackend([takenOver, accepted]);
-  const result = await reportComment(chrome, baseUrl, comment, fixedRandom);
+  const result = await reportComment(chrome, baseUrl, { ...comment, msgId: "rej-409" }, fixedRandom);
   assert.equal(result.ok, false);
   assert.equal(chrome.settings.rejected, "这间直播间现在由另一台设备负责，本机不能报它的弹幕");
   await reportComment(chrome, baseUrl, { ...comment, msgId: "msg-456" }, fixedRandom);
@@ -66,7 +66,7 @@ test("上报：后端说这间房归别的设备了（409），记下原因，�
 test("上报：后端说直播间不存在了（404），记下原因，之后不再上报", async () => {
   const chrome = chromeWith({ liveRoomId: 4810 });
   const calls = stubBackend([roomGone, accepted]);
-  await reportComment(chrome, baseUrl, comment, fixedRandom);
+  await reportComment(chrome, baseUrl, { ...comment, msgId: "rej-404" }, fixedRandom);
   assert.equal(chrome.settings.rejected, "直播间不存在");
   await reportComment(chrome, baseUrl, { ...comment, msgId: "msg-456" }, fixedRandom);
   assert.equal(calls.length, 1);
@@ -75,7 +75,39 @@ test("上报：后端说直播间不存在了（404），记下原因，之后�
 test("上报：只是连不上后端，不算被拒，不记原因", async () => {
   const chrome = chromeWith({ liveRoomId: 4810 });
   globalThis.fetch = async () => { throw new TypeError("fetch failed"); };
-  const result = await reportComment(chrome, baseUrl, comment, fixedRandom);
+  const result = await reportComment(chrome, baseUrl, { ...comment, msgId: "down-1" }, fixedRandom);
   assert.equal(result.ok, false);
   assert.equal(chrome.settings.rejected, undefined);
+});
+
+test("上报：同一条弹幕重复来（主播弹幕连接重连重放），只报一次", async () => {
+  const chrome = chromeWith({ liveRoomId: 4810 });
+  const calls = stubBackend([accepted]);
+  const duplicate = { ...comment, msgId: "dup-1" };
+  await reportComment(chrome, baseUrl, duplicate, fixedRandom);
+  const result = await reportComment(chrome, baseUrl, duplicate, fixedRandom);
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 1);
+});
+
+test("上报：去重只记最近 512 条，被挤出去的老消息再报一次", async () => {
+  const chrome = chromeWith({ liveRoomId: 4810 });
+  const first = stubBackend(Array.from({ length: 512 }, () => accepted));
+  for (let i = 0; i < 512; i++) await reportComment(chrome, baseUrl, { ...comment, msgId: `win-${i}` }, fixedRandom);
+  assert.equal(first.length, 512);
+  const second = stubBackend([accepted, accepted]);
+  await reportComment(chrome, baseUrl, { ...comment, msgId: "win-extra" }, fixedRandom);
+  await reportComment(chrome, baseUrl, { ...comment, msgId: "win-0" }, fixedRandom);
+  assert.equal(second.length, 2);
+});
+
+test("上报：连不上后端不算报成功，同一条之后还会再报", async () => {
+  const chrome = chromeWith({ liveRoomId: 4810 });
+  globalThis.fetch = async () => { throw new TypeError("fetch failed"); };
+  const retried = { ...comment, msgId: "retry-1" };
+  await reportComment(chrome, baseUrl, retried, fixedRandom);
+  const calls = stubBackend([accepted]);
+  const result = await reportComment(chrome, baseUrl, retried, fixedRandom);
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 1);
 });
