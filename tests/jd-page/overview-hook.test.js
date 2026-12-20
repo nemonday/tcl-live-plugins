@@ -20,6 +20,7 @@ const emptyResponse = JSON.stringify({ code: 0, result: null });
 // 用途：在一个假的大屏页环境里跑一遍页面脚本。喊出来的消息进 posted
 function runPageScript() {
   const posted = [];
+  const timers = [];
   let reply = "";
   class FakeXHR {
     responseType = "";
@@ -31,11 +32,12 @@ function runPageScript() {
     URL, console, XMLHttpRequest: FakeXHR,
     location: { href: "https://jlive.jd.com/bigScreen?id=49714559", origin: "https://jlive.jd.com" },
     postMessage: (message) => posted.push(message),
+    setInterval: (fn, ms) => { const timer = { fn, ms }; timers.push(timer); return timer; },
     fetch: async () => ({ clone: () => ({ text: async () => reply }) }),
   });
   vm.runInContext("globalThis.window = globalThis;", context);
   vm.runInContext(source, context);
-  return { context, posted, respond: (text) => { reply = text; } };
+  return { context, posted, timers, respond: (text) => { reply = text; } };
 }
 
 // 用途：把表单编码的请求体拆成「参数名 → 解码后的值」
@@ -128,4 +130,12 @@ test("同版本重复注入跳过：版本标记相同就不重跑，页面上�
   vm.runInContext("globalThis.__tclHookVersions = { overview: '0.7.5' }; globalThis.__tclOverviewHookVersion = '0.7.5';", page.context);
   vm.runInContext(source, page.context);
   assert.equal(plain(page.context.window.tclBigScreen.marker), "old");
+});
+
+test("页面脚本每 60 秒喊一次「大屏页还开着」给插件", () => {
+  const page = runPageScript();
+  const alive = page.timers.find((t) => t.ms === 60000);
+  assert.ok(alive, "没挂 60 秒心跳定时器");
+  alive.fn();
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "page-alive", page: "bigscreen" }]);
 });

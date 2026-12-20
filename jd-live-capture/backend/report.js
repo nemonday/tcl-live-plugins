@@ -44,3 +44,11 @@ export function reportComment(baseUrl, { deviceId, liveRoomId, msgId, nick, cont
 export function reportStatus(baseUrl, { deviceId, liveRoomId, state }) {
   return post(baseUrl, "/api/plugin/status", { device_id: deviceId, live_room_id: liveRoomId, state });
 }
+
+// 用途：报「现场结论」：哪些页面开着、弹幕通道通不通（插件每 60 秒一份，后端据此告诉运营数据为什么没进来）
+export function reportHealth(baseUrl, { deviceId, liveRoomId, pages, danmaku }) {
+  return post(baseUrl, "/api/plugin/health", {
+    device_id: deviceId, live_room_id: liveRoomId, pages,
+    danmaku: { ws_connected: danmaku.wsConnected, frames: danmaku.frames, last_frame_at: danmaku.lastFrameAt },
+  });
+}

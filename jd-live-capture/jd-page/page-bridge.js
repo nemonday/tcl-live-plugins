@@ -11,4 +11,17 @@ window.addEventListener("message", (event) => {
     comment: { msgId: data.msgId, nick: data.nick, content: data.content, occurredAt: data.occurredAt },
   });
   if (data.type === "livestatus") chrome.runtime.sendMessage({ type: "page-livestatus", state: data.state });
+  if (data.type === "page-alive") chrome.runtime.sendMessage({ type: "page-alive", page: data.page });
+  if (data.type === "danmaku-health") chrome.runtime.sendMessage({
+    type: "danmaku-health",
+    wsConnected: data.ws_connected, frames: data.frames, lastFrameAt: data.lastAt,
+  });
+});
+
+
+// 插件后台发来的「重取播放地址」指令（绑定切换后）：转给页面里的主环境钩子，让它重问一次直播详情接口
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type !== "refetch-stream") return false;
+  window.postMessage({ source: "tcl-live-plugin", type: "refetch-stream" }, window.location.origin);
+  return false;
 });

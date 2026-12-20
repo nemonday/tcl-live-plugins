@@ -12,7 +12,7 @@
   const PAGE_CHECK_MS = 10 * 1000;
   // 链路诊断计数：这条连接收到多少帧、解析出多少条弹幕、最后一帧什么时候。
   // 没人发弹幕时通道上还有统计/心跳帧，frames 在涨就说明在抓；挂在这里供只读诊断用
-  const STATS = { frames: 0, danmaku: 0, lastAt: 0 };
+  const STATS = { wsConnected: false, frames: 0, danmaku: 0, lastAt: 0 };
   let graceTimer = null;
   let repeatTimer = null;
   let pageChecked = false;
@@ -57,11 +57,34 @@
     if (typeof data !== "string") return;
     STATS.frames += 1;
     STATS.lastAt = nowMs;
+    announceHealth();
     const comment = parseComment(data, nowMs);
     if (comment) {
       STATS.danmaku += 1;
       window.postMessage({ source: SOURCE, type: "danmaku", ...comment }, window.location.origin);
     }
+  }
+
+  // 用途：把弹幕通道现状（连没连、收了多少帧、最后一帧什么时候）喊给同页面里插件自己的脚本
+  function announceHealth() {
+    window.postMessage({
+      source: SOURCE, type: "danmaku-health",
+      ws_connected: STATS.wsConnected, frames: STATS.frames, lastAt: STATS.lastAt,
+    }, window.location.origin);
+  }
+
+  // 用途：主播弹幕连接连上了：记下通道通着、清掉下播计时、喊一次通道现状
+  function onWsOpen() {
+    STATS.wsConnected = true;
+    cancelOfflineTimers();
+    announceHealth();
+  }
+
+  // 用途：主播弹幕连接断了：记下通道不通、按下播的宽限计时、喊一次通道现状
+  function onWsClose() {
+    STATS.wsConnected = false;
+    scheduleOfflineGrace();
+    announceHealth();
   }
 
   // 用途：喊一声「下播了」给同页面里插件自己的脚本
@@ -100,8 +123,8 @@
     const ws = protocols ? new OriginalWebSocket(url, protocols) : new OriginalWebSocket(url);
     if (!String(url).includes(ANCHOR_WS_HOST)) return ws;
     ws.addEventListener("message", (event) => announce(event, Date.now()));
-    ws.addEventListener("open", cancelOfflineTimers);
-    ws.addEventListener("close", scheduleOfflineGrace);
+    ws.addEventListener("open", onWsOpen);
+    ws.addEventListener("close", onWsClose);
     return ws;
   }
   PatchedWebSocket.prototype = OriginalWebSocket.prototype;

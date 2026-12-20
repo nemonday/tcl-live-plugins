@@ -33,3 +33,17 @@ export async function reinjectBridges(chrome) {
 function markVersions(version) {
   window.__tclHookVersions = Object.assign(window.__tclHookVersions || {}, { page: version, danmaku: version, overview: version });
 }
+
+
+// 用途：绑定切换后，请所有开着的后台页里的钩子重问一次直播详情接口，把切换绑定时丢掉的播放地址补回来
+export async function requestStreamRefetch(chrome) {
+  const tabs = await chrome.tabs.query({ url: "https://jlive.jd.com/*" });
+  for (const tab of tabs) {
+    if (!tab.id || !tab.url || !tab.url.includes("/my/room")) continue;
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: "refetch-stream" });
+    } catch {
+      // 正在关闭的页面跳过
+    }
+  }
+}

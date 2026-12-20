@@ -33,10 +33,10 @@ export async function checkIn(chrome, baseUrl, pluginVersion, randomValues) {
   if (!result.ok) return result;
   const rooms = result.data.rooms;
   if (rooms.length === 1) {
-    return { ok: true, settings: await saveSettings(chrome.storage.local, { liveRoomId: rooms[0].id, rejected: "" }) };
+    return { ok: true, rooms, settings: await saveSettings(chrome.storage.local, { liveRoomId: rooms[0].id, rejected: "" }) };
   }
   if (rooms.length === 0 && settings.liveRoomId !== null) {
-    return { ok: true, settings: await saveSettings(chrome.storage.local, { rejected: "已被其他电脑接管，本机已停止采集。要接手回这间直播间，请点「重新绑定」" }) };
+    return { ok: true, rooms, settings: await saveSettings(chrome.storage.local, { rejected: "已被其他电脑接管，本机已停止采集。要接手回这间直播间，请点「重新绑定」" }) };
   }
-  return { ok: true, settings: null };
+  return { ok: true, rooms, settings: null };
 }

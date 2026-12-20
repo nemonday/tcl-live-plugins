@@ -1,7 +1,7 @@
 // 和后端打交道：插件报到接口、解绑接口、上报播放地址接口的测试
 import test from "node:test";
 import assert from "node:assert/strict";
-import { report, reportComment, reportOverview, reportScene, reportStatus, unbind } from "../../jd-live-capture/backend/report.js";
+import { report, reportComment, reportHealth, reportOverview, reportScene, reportStatus, unbind } from "../../jd-live-capture/backend/report.js";
 
 const baseUrl = "http://127.0.0.1:8000";
 
@@ -118,4 +118,32 @@ test("上报下播：只说是谁、哪间房、什么状态，用 POST 发 JSON
   assert.equal(calls[0].method, "POST");
   assert.deepEqual(calls[0].body, { device_id: "a1b2c3d4e5f6", live_room_id: 4810, state: "offline" });
   assert.deepEqual(result, { ok: true, data });
+});
+
+test("上报健康：只说是谁、哪间房、哪些页面开着、弹幕通道什么状态，用 POST 发 JSON", async () => {
+  const data = { roomId: 4810 };
+  const calls = stubFetch(200, { code: 0, message: "success", data });
+  const result = await reportHealth(baseUrl, {
+    deviceId: "a1b2c3d4e5f6", liveRoomId: 4810,
+    pages: { myroom: true, bigscreen: false },
+    danmaku: { wsConnected: true, frames: 7, lastFrameAt: "2026-12-17T22:30:00+08:00" },
+  });
+  assert.equal(calls[0].url, `${baseUrl}/api/plugin/health`);
+  assert.equal(calls[0].method, "POST");
+  assert.deepEqual(calls[0].body, {
+    device_id: "a1b2c3d4e5f6", live_room_id: 4810,
+    pages: { myroom: true, bigscreen: false },
+    danmaku: { ws_connected: true, frames: 7, last_frame_at: "2026-12-17T22:30:00+08:00" },
+  });
+  assert.deepEqual(result, { ok: true, data });
+});
+
+test("上报健康：没收到过弹幕帧时 last_frame_at 是 null", async () => {
+  const calls = stubFetch(200, { code: 0, message: "success", data: {} });
+  await reportHealth(baseUrl, {
+    deviceId: "a1b2c3d4e5f6", liveRoomId: 4810,
+    pages: { myroom: true, bigscreen: true },
+    danmaku: { wsConnected: false, frames: 0, lastFrameAt: null },
+  });
+  assert.deepEqual(calls[0].body.danmaku, { ws_connected: false, frames: 0, last_frame_at: null });
 });

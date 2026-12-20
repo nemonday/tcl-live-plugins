@@ -28,24 +28,35 @@ const OTHER_DETAIL_API = "https://api.m.jd.com/?appid=plat-live-operate&function
 // 用途：在一个假的京东后台页面环境里跑一遍页面脚本。喊出来的消息进 posted；respond 设定页面请求回来的内容
 function runPageScript() {
   const posted = [];
+  const timers = [];
+  const xhrs = [];
+  const messageListeners = {};
   let reply = "";
+  let now = 1000000;
   // 假的 XMLHttpRequest，行为和页面上的一样：open 记下地址，send 之后由测试手动触发 load。每次新建，页面脚本的补丁才不会串到别的用例
   class FakeXHR {
     responseType = "";
-    open(method, url) { this.url = url; }
-    send() {}
+    open(method, url) { this.url = url; this.method = method; }
+    send(body) { this.body = body; xhrs.push(this); }
     addEventListener(type, listener) { this.listeners = { ...(this.listeners ?? {}), [type]: listener }; }
   }
   const context = vm.createContext({
-    URL, console, XMLHttpRequest: FakeXHR,
+    URL, console, XMLHttpRequest: FakeXHR, Date: { now: () => now },
     location: { href: "https://jlive.jd.com/my/room?id=49714559", origin: "https://jlive.jd.com" },
     postMessage: (message) => posted.push(message),
+    setInterval: (fn, ms) => { const timer = { fn, ms }; timers.push(timer); return timer; },
+    addEventListener: (type, listener) => { messageListeners[type] = listener; },
     // 假的 fetch：真实页面调直播详情接口不走它，脚本也不改写它。留着是为了验证页面用 fetch 调时脚本不会喊
     fetch: async () => ({ clone: () => ({ text: async () => reply }) }),
   });
   vm.runInContext("globalThis.window = globalThis;", context);
   vm.runInContext(source, context);
-  return { context, posted, respond: (text) => { reply = text; } };
+  return {
+    context, posted, timers, xhrs,
+    respond: (text) => { reply = text; },
+    dispatch: (message) => messageListeners.message?.({ data: message, source: context.window, origin: "https://jlive.jd.com" }),
+    setNow: (value) => { now = value; },
+  };
 }
 
 // 用途：把页面环境里造出来的对象转成这边的普通对象，否则 deepEqual 会因为不是同一个 Object 而判不相等
@@ -109,4 +120,66 @@ test("同版本重复注入跳过：版本标记相同就不重跑，页面上�
   vm.runInContext("globalThis.__tclHookVersions = { page: '0.7.5' }; globalThis.__tclPageHookVersion = '0.7.5';", page.context);
   vm.runInContext(source, page.context);
   assert.equal(plain(page.context.window.tclLivePage.marker), "old");
+});
+
+test("收到重取指令：重放最近一次拦到的详情请求，把新返回里的地址喊给插件", () => {
+  const page = runPageScript();
+  const first = new page.context.XMLHttpRequest();
+  first.open("POST", DETAIL_API);
+  first.send("body=abc");
+  first.responseText = detailResponse({ flvUrl: "" });
+  first.listeners.load();
+  assert.deepEqual(page.posted, []);
+
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  const replayed = page.xhrs.at(-1);
+  assert.equal(replayed.method, "POST");
+  assert.equal(replayed.url, DETAIL_API);
+  assert.equal(replayed.body, "body=abc");
+  replayed.responseText = detailResponse();
+  replayed.listeners.load();
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "stream", url: FLV }]);
+});
+
+test("没拦到过详情请求时收到重取指令：不做事", () => {
+  const page = runPageScript();
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  assert.equal(page.xhrs.length, 0);
+  assert.deepEqual(page.posted, []);
+});
+
+test("重取指令 10 秒内只放行一次，防止重复重放", () => {
+  const page = runPageScript();
+  const first = new page.context.XMLHttpRequest();
+  first.open("POST", DETAIL_API);
+  first.send("body=abc");
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  assert.equal(page.xhrs.length, 2);
+  page.setNow(1000000 + 11000);
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  assert.equal(page.xhrs.length, 3);
+});
+
+test("页面脚本每 60 秒喊一次「中控台页还开着」给插件", () => {
+  const page = runPageScript();
+  const alive = page.timers.find((t) => t.ms === 60000);
+  assert.ok(alive, "没挂 60 秒心跳定时器");
+  alive.fn();
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "page-alive", page: "myroom" }]);
+});
+
+test("钩子版本变化重跑后仍记得最近一次详情请求：补抓指令照样能重放", () => {
+  const page = runPageScript();
+  const first = new page.context.XMLHttpRequest();
+  first.open("POST", DETAIL_API);
+  first.send("body=abc");
+
+  vm.runInContext("globalThis.__tclHookVersions = { page: '0.7.8' }; globalThis.__tclPageHookVersion = '0.7.7';", page.context);
+  vm.runInContext(source, page.context);
+
+  page.dispatch({ source: "tcl-live-plugin", type: "refetch-stream" });
+  const replayed = page.xhrs.at(-1);
+  assert.equal(replayed.url, DETAIL_API);
+  assert.equal(replayed.body, "body=abc");
 });

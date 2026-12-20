@@ -6,6 +6,11 @@ import { loadSettings, saveSettings } from "../tools/settings.js";
 
 let lastReported = "";   // 上一次报成功的播放地址；浏览器收回后台脚本后会清空，顶多再报一次
 
+// 用途：绑定切换后清掉「上次报成功」的记忆，解绑重绑同一房间时同样的地址能再报一次
+export function resetLastReported() {
+  lastReported = "";
+}
+
 // 用途：把页面里认出来的播放地址报给后端
 export async function reportStream(chrome, baseUrl, streamUrl, randomValues) {
   const settings = await loadSettings(chrome.storage.local);

@@ -83,10 +83,15 @@ test("页面连主播弹幕 WS 收到观众发言帧：喊给插件；不是文�
   const ws = new page.context.WebSocket(ANCHOR_WS);
   ws.emit("message", { data: commentFrame() });
   ws.emit("message", { data: { bytes: 1 } });
-  assert.deepEqual(plain(page.posted), [{
+  assert.equal(page.posted.length, 2);
+  assert.deepEqual(plain({ ...page.posted[0], lastAt: 0 }), {
+    source: "tcl-live-plugin", type: "danmaku-health", ws_connected: false, frames: 1, lastAt: 0,
+  });
+  assert.ok(page.posted[0].lastAt > 0);
+  assert.deepEqual(plain(page.posted[1]), {
     source: "tcl-live-plugin", type: "danmaku",
     msgId: "msg-123", nick: "小明", content: "这个冰箱多大容量？", occurredAt: new Date(1734445800123).toISOString(),
-  }]);
+  });
   assert.deepEqual(plain(page.context.window.tclLiveDanmaku.stats.frames), 1);
   assert.deepEqual(plain(page.context.window.tclLiveDanmaku.stats.danmaku), 1);
   assert.ok(page.context.window.tclLiveDanmaku.stats.lastAt > 0);
@@ -97,7 +102,11 @@ test("没人发弹幕时通道上的统计/心跳帧也计帧数：frames 在涨
   const ws = new page.context.WebSocket(ANCHOR_WS);
   ws.emit("message", { data: JSON.stringify({ type: "chat_group_message", body: { type: "join_live_broadcast_summary", joinUserNum: 3 } }) });
   ws.emit("message", { data: JSON.stringify({ type: "get_statistics_result" }) });
-  assert.deepEqual(page.posted, []);
+  assert.equal(page.posted.length, 2);
+  assert.equal(plain(page.posted[0].type), "danmaku-health");
+  assert.equal(plain(page.posted[0].frames), 1);
+  assert.equal(plain(page.posted[1].frames), 2);
+  assert.equal(plain(page.posted[0].ws_connected), false);
   assert.equal(page.context.window.tclLiveDanmaku.stats.frames, 2);
   assert.equal(page.context.window.tclLiveDanmaku.stats.danmaku, 0);
 });
@@ -115,13 +124,16 @@ test("主播弹幕连接断开 30 秒没重连：喊「下播」；之后每 60 
   const ws = new page.context.WebSocket(ANCHOR_WS);
   ws.emit("open", {});
   ws.emit("close", {});
-  assert.deepEqual(page.posted, []);
+  assert.equal(page.posted.length, 2);
+  assert.equal(plain(page.posted[0].ws_connected), true);
+  assert.equal(plain(page.posted[1].ws_connected), false);
 
   fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 30000));
-  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "livestatus", state: "offline" }]);
+  assert.equal(page.posted.length, 3);
+  assert.deepEqual(plain(page.posted[2]), { source: "tcl-live-plugin", type: "livestatus", state: "offline" });
 
   fire(page.timers.find((t) => t.kind === "interval"));
-  assert.equal(page.posted.length, 2);
+  assert.equal(page.posted.length, 4);
 });
 
 test("断开 30 秒内页面重连了：不算下播，什么都不喊", () => {
@@ -132,8 +144,21 @@ test("断开 30 秒内页面重连了：不算下播，什么都不喊", () => {
   const ws2 = new page.context.WebSocket(ANCHOR_WS);
   ws2.emit("open", {});
 
+  assert.equal(page.posted.length, 3);
   fire(page.timers.find((t) => t.kind === "timeout" && t.ms === 30000));
-  assert.deepEqual(page.posted, []);
+  assert.equal(page.posted.length, 3);
+});
+
+test("主播弹幕 WS 连上/断开：stats.wsConnected 跟着变，并各喊一次通道状态给插件", () => {
+  const page = runPageScript();
+  const ws = new page.context.WebSocket(ANCHOR_WS);
+  ws.emit("open", {});
+  assert.equal(plain(page.context.window.tclLiveDanmaku.stats.wsConnected), true);
+  ws.emit("close", {});
+  assert.equal(plain(page.context.window.tclLiveDanmaku.stats.wsConnected), false);
+  assert.equal(page.posted.length, 2);
+  assert.equal(plain(page.posted[0].ws_connected), true);
+  assert.equal(plain(page.posted[1].ws_connected), false);
 });
 
 test("不是主播弹幕连接的断开/重连：不触发下播", () => {

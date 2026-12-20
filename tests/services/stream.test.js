@@ -1,7 +1,7 @@
 // 上报播放地址的测试：用假的 chrome、假的 fetch
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reportStream } from "../../jd-live-capture/services/stream.js";
+import { reportStream, resetLastReported } from "../../jd-live-capture/services/stream.js";
 
 const baseUrl = "http://127.0.0.1:8000";
 const stream = (key) => `https://zt-pull-las.jdcloud.com/live/${key}_hd2000d.flv`;
@@ -78,4 +78,13 @@ test("上报：只是连不上后端，不算被拒，不记原因", async () =>
   const result = await reportStream(chrome, baseUrl, stream("FFFF"), fixedRandom);
   assert.equal(result.ok, false);
   assert.equal(chrome.settings.rejected, undefined);
+});
+
+test("绑定切换后清掉上次地址：解绑重绑同一房间，同样的地址能再报一次", async () => {
+  const chrome = chromeWith({ liveRoomId: 4810 });
+  const calls = stubBackend([accepted, accepted]);
+  await reportStream(chrome, baseUrl, stream("EEEE"), fixedRandom);
+  resetLastReported();
+  await reportStream(chrome, baseUrl, stream("EEEE"), fixedRandom);
+  assert.equal(calls.length, 2);
 });

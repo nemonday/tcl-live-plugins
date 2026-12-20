@@ -54,7 +54,7 @@ function stubBackend(routes) {
   return calls;
 }
 
-const boundResponse = [200, { code: 0, message: "success", data: { state: "bound", rooms: [{ id: 4810, name: "TCL电视" }] } }];
+const boundResponse = [200, { code: 0, message: "success", data: { state: "bound", rooms: [{ id: 4810, name: "TCL电视", currentStatus: 0 }] } }];
 const occupiedResponse = [409, { code: 23001, message: "这间直播间正由另一台设备采集", data: { roomId: 4810, roomName: "TCL电视", holderDeviceId: "e5f67890abcd" } }];
 const unboundResponse = [200, { code: 0, message: "success", data: { state: "unbound", rooms: [] } }];
 const reportRoute = (...responses) => ({ calls: [], responses });
@@ -144,7 +144,7 @@ test("报到：本机没绑定，而这台设备在后端恰好负责一间，�
   const chrome = chromeWithDrawer("a1b2c3d4e5f6");
   const calls = stubBackend({ "/api/plugin/report": reportRoute(boundResponse) });
   const result = await checkIn(chrome, baseUrl, "0.3.0", fixedRandom);
-  assert.deepEqual(result, { ok: true, settings: { environment: "local", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" } });
+  assert.deepEqual(result, { ok: true, rooms: [{ id: 4810, name: "TCL电视", currentStatus: 0 }], settings: { environment: "local", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" } });
   assert.deepEqual(calls, [{ path: "/api/plugin/report", body: { platform: "jd", device_id: "a1b2c3d4e5f6", plugin_version: "0.3.0", live_room_id: null, force: false } }]);
 });
 
@@ -152,7 +152,7 @@ test("报到：本机没绑定，后端也没有负责的直播间，就什么�
   const chrome = chromeWithDrawer("a1b2c3d4e5f6");
   stubBackend({ "/api/plugin/report": reportRoute(unboundResponse) });
   const result = await checkIn(chrome, baseUrl, "0.3.0", fixedRandom);
-  assert.deepEqual(result, { ok: true, settings: null });
+  assert.deepEqual(result, { ok: true, rooms: [], settings: null });
   assert.equal(chrome.settings.liveRoomId, undefined);
 });
 
@@ -160,7 +160,7 @@ test("报到：这台设备在后端负责不止一间，分不清该绑哪间�
   const chrome = chromeWithDrawer("a1b2c3d4e5f6");
   stubBackend({ "/api/plugin/report": reportRoute([200, { code: 0, message: "success", data: { state: "bound", rooms: [{ id: 4810, name: "TCL电视" }, { id: 4812, name: "TCL空调" }] } }]) });
   const result = await checkIn(chrome, baseUrl, "0.3.0", fixedRandom);
-  assert.deepEqual(result, { ok: true, settings: null });
+  assert.deepEqual(result, { ok: true, rooms: [{ id: 4810, name: "TCL电视" }, { id: 4812, name: "TCL空调" }], settings: null });
   assert.equal(chrome.settings.liveRoomId, undefined);
 });
 

@@ -8,6 +8,7 @@
   if (window.__tclOverviewHookVersion === HOOK_VERSION && HOOK_VERSION !== null) return;
   window.__tclOverviewHookVersion = HOOK_VERSION;
   const SOURCE = "tcl-live-plugin";
+  const ALIVE_INTERVAL_MS = 60 * 1000;
   const CORE_API = "queryCoreIndexNamesData";
   const LAST5M_API = "queryOverviewLastFiveMinData";
   // 核心指标的全部 24 个指标名：页面勾不到的（京东配置一次只让勾 15 个）也在里面。
@@ -50,6 +51,12 @@
     delete metrics.status;
     window.postMessage({ source: SOURCE, type, metrics }, window.location.origin);
   }
+
+  // 用途：每 60 秒喊一声「大屏页还开着」给同页面里插件自己的脚本。页面关了脚本自然没了，停发就是「没开」
+  function announceAlive() {
+    window.postMessage({ source: SOURCE, type: "page-alive", page: "bigscreen" }, window.location.origin);
+  }
+  setInterval(announceAlive, ALIVE_INTERVAL_MS);
 
   // 用途：这个请求在调哪个大盘接口（都不是返回空串）
   function bigScreenApi(rawUrl) {
