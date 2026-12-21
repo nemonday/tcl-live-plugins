@@ -14,14 +14,14 @@ function fakeStorage() {
 }
 
 test("读设置：什么都没存过时，用默认值", async () => {
-  assert.deepEqual(await loadSettings(fakeStorage()), { environment: "local", liveRoomId: null, deviceId: "", rejected: "" });
+  assert.deepEqual(await loadSettings(fakeStorage()), { environment: "prod", liveRoomId: null, deviceId: "", rejected: "" });
 });
 
 test("存设置：存了什么读出来就是什么，并返回存完后的完整设置", async () => {
   const storage = fakeStorage();
   const saved = await saveSettings(storage, { liveRoomId: 4810, deviceId: "a1b2c3d4e5f6" });
-  assert.deepEqual(saved, { environment: "local", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" });
-  assert.deepEqual(await loadSettings(storage), { environment: "local", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" });
+  assert.deepEqual(saved, { environment: "prod", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" });
+  assert.deepEqual(await loadSettings(storage), { environment: "prod", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" });
 });
 
 test("存设置：换采集服务会清掉已选房间和设备码，因为它们都属于原来那个服务", async () => {

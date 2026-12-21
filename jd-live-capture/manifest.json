@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "京东直播采集",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "直播运营平台的京东我品采集插件：在开播电脑上选择本机负责的直播间，从京东直播后台页面取播放地址和弹幕、从大屏页取大盘指标报给后端。",
   "icons": {
     "16": "icons/icon-16.png",
@@ -24,7 +24,7 @@
     }
   },
   "permissions": ["storage", "scripting", "alarms"],
-  "host_permissions": ["http://127.0.0.1:8000/*", "https://jlive.jd.com/*"],
+  "host_permissions": ["http://139.159.151.196/*", "http://127.0.0.1:8000/*", "https://jlive.jd.com/*"],
   "content_scripts": [
     {
       "matches": ["https://jlive.jd.com/my/room*"],

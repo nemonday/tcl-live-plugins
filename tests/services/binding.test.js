@@ -65,7 +65,7 @@ test("绑定：第一次用时抽屉是空的，就生成一个设备码存进�
   const calls = stubBackend({ "/api/plugin/report": reportRoute(boundResponse) });
   const result = await bindRoom(chrome, baseUrl, 4810, "0.3.0", fixedRandom);
   assert.equal(result.ok, true);
-  assert.deepEqual(result.settings, { environment: "local", liveRoomId: 4810, deviceId: "070707070707", rejected: "" });
+  assert.deepEqual(result.settings, { environment: "prod", liveRoomId: 4810, deviceId: "070707070707", rejected: "" });
   assert.equal(page[DEVICE_KEY], "070707070707");
   assert.deepEqual(calls, [{ path: "/api/plugin/report", body: { platform: "jd", device_id: "070707070707", plugin_version: "0.3.0", live_room_id: 4810, force: false } }]);
 });
@@ -119,7 +119,7 @@ test("解绑：向后端报「我不绑了」，成功后清掉本机设置里�
   const chrome = chromeWithDrawer("a1b2c3d4e5f6", { deviceId: "a1b2c3d4e5f6", liveRoomId: 4810 });
   const calls = stubBackend({ "/api/plugin/unbind": reportRoute(unboundResponse) });
   const result = await unbindRoom(chrome, baseUrl, 4810, fixedRandom);
-  assert.deepEqual(result, { ok: true, settings: { environment: "local", liveRoomId: null, deviceId: "a1b2c3d4e5f6", rejected: "" } });
+  assert.deepEqual(result, { ok: true, settings: { environment: "prod", liveRoomId: null, deviceId: "a1b2c3d4e5f6", rejected: "" } });
   assert.deepEqual(calls, [{ path: "/api/plugin/unbind", body: { platform: "jd", device_id: "a1b2c3d4e5f6", live_room_id: 4810 } }]);
   assert.equal(page[DEVICE_KEY], "a1b2c3d4e5f6");
 });
@@ -144,7 +144,7 @@ test("报到：本机没绑定，而这台设备在后端恰好负责一间，�
   const chrome = chromeWithDrawer("a1b2c3d4e5f6");
   const calls = stubBackend({ "/api/plugin/report": reportRoute(boundResponse) });
   const result = await checkIn(chrome, baseUrl, "0.3.0", fixedRandom);
-  assert.deepEqual(result, { ok: true, rooms: [{ id: 4810, name: "TCL电视", currentStatus: 0 }], settings: { environment: "local", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" } });
+  assert.deepEqual(result, { ok: true, rooms: [{ id: 4810, name: "TCL电视", currentStatus: 0 }], settings: { environment: "prod", liveRoomId: 4810, deviceId: "a1b2c3d4e5f6", rejected: "" } });
   assert.deepEqual(calls, [{ path: "/api/plugin/report", body: { platform: "jd", device_id: "a1b2c3d4e5f6", plugin_version: "0.3.0", live_room_id: null, force: false } }]);
 });
 

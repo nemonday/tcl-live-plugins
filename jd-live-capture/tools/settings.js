@@ -1,6 +1,6 @@
 // 本机设置：选了哪个采集服务、负责哪间直播间、这台设备的设备码、上一次被后端拒绝的原因（空表示正常），存在插件的本地存储里。
 // 设备码的正本在抽屉里（见 tools/drawer.js），这里留一份，是为了不用每次都开抽屉页面去读
-const DEFAULTS = { environment: "local", liveRoomId: null, deviceId: "", rejected: "" };
+const DEFAULTS = { environment: "prod", liveRoomId: null, deviceId: "", rejected: "" };
 
 // 用途：读出本机设置，没存过的项用默认值
 export async function loadSettings(storage) {

@@ -51,6 +51,6 @@ test("清单：登记的页面脚本都存在，各自只放进说好的京东�
 test("清单：定时报版本的闹钟权限已申请", () => {
   assert.ok(manifest.permissions.includes("alarms"), "alarms 权限缺失，定时报到跑不起来");
 });
-test("清单：版本号守卫是 0.7.7（发新版本只在 manifest.json 改这一处）", () => {
-  assert.equal(manifest.version, "0.7.7");
+test("清单：版本号守卫是 0.7.8（发新版本只在 manifest.json 改这一处）", () => {
+  assert.equal(manifest.version, "0.7.8");
 });
