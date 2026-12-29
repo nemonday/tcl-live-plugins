@@ -46,14 +46,19 @@ test("清单：登记的页面脚本都存在，各自只放进说好的京东�
   }
 });
 
-test("清单：绑定/设备/存储/闹钟这层妥协都退役了（没有存储权限、面板和旧服务目录）", () => {
+test("清单：绑定/设备/存储/闹钟这层妥协都退役了（没有存储权限、没有旧服务目录）", () => {
   assert.equal(manifest.permissions, undefined);
-  assert.equal(manifest.action.default_popup, undefined);
-  assert.equal(existsSync(pluginDir + "popup"), false);
   assert.equal(existsSync(pluginDir + "services"), false);
   assert.equal(existsSync(pluginDir + "tools"), false);
 });
 
-test("清单：版本号守卫是 0.8.1（发新版本只在 manifest.json 改这一处）", () => {
-  assert.equal(manifest.version, "0.8.1");
+test("清单：保留只读状态面板（点插件图标能看连接/采集状态）", () => {
+  assert.equal(manifest.action.default_popup, "popup/popup.html");
+  for (const file of ["popup/popup.html", "popup/popup.css", "popup/popup.js", "popup/status.js"]) {
+    assert.ok(existsSync(pluginDir + file), `${file} 不存在`);
+  }
+});
+
+test("清单：版本号守卫是 0.8.2（发新版本只在 manifest.json 改这一处）", () => {
+  assert.equal(manifest.version, "0.8.2");
 });

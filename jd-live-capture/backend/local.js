@@ -1,6 +1,7 @@
 // 本机值守软件的采集接收口：插件抓到什么就往这里发；不再认识后端、房间、环境、设备码
 
 export const LOCAL_CAPTURE_URL = "http://127.0.0.1:18765/events";
+export const LOCAL_HEALTH_URL = "http://127.0.0.1:18765/health";
 
 // 用途：把插件后台收到的页面消息转成值守软件认的事件（类型 + 字段）；不认识的消息返回 null
 export function toLocalEvent(message, pluginVersion) {

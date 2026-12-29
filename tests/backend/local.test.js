@@ -2,10 +2,11 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOCAL_CAPTURE_URL, toLocalEvent, postLocalEvent } from "../../jd-live-capture/backend/local.js";
+import { LOCAL_CAPTURE_URL, LOCAL_HEALTH_URL, toLocalEvent, postLocalEvent } from "../../jd-live-capture/backend/local.js";
 
 test("本机接收地址固定在本机 18765", () => {
   assert.equal(LOCAL_CAPTURE_URL, "http://127.0.0.1:18765/events");
+  assert.equal(LOCAL_HEALTH_URL, "http://127.0.0.1:18765/health");
 });
 
 test("页面消息映射成值守软件事件", () => {
