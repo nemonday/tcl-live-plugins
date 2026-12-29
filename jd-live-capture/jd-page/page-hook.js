@@ -38,45 +38,18 @@
     return url.origin === "https://api.m.jd.com" && url.searchParams.get("functionId") === DETAIL_API;
   }
 
-  // 用途：记住最近一次调详情接口的请求，绑定切换后插件发「重取」指令时照着重放一次，补抓刚丢掉的地址。
-  // 记忆挂在 window 上：更新插件换新钩子时也能接着用，补抓指令来了照样重放
-  let lastDetail = null;
-  try {
-    if (window.__tclPageLastDetail) lastDetail = JSON.parse(window.__tclPageLastDetail);
-  } catch { lastDetail = null; }
-  let lastRefetchAt = 0;
-  const REFETCH_QUIET_MS = 10 * 1000;
-
   const originalOpen = XMLHttpRequest.prototype.open;
   const originalSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
     this.detailApi = isDetailApi(url);
-    this.detailMethod = method;
-    this.detailUrl = url;
     return originalOpen.call(this, method, url, ...rest);
   };
   XMLHttpRequest.prototype.send = function (...args) {
     if (this.detailApi && (this.responseType === "" || this.responseType === "text")) {
       this.addEventListener("load", () => announce(this.responseText));
-      lastDetail = { method: this.detailMethod, url: this.detailUrl, body: args[0] ?? "" };
-      window.__tclPageLastDetail = JSON.stringify(lastDetail);
     }
     return originalSend.apply(this, args);
   };
-
-  // 用途：插件绑定切换后发来的「重取」指令：重放最近一次详情请求，返回里的地址照常喊出去。
-  // 10 秒内只放行一次，防止桥重复转发时连着重放
-  window.addEventListener("message", (event) => {
-    const data = event.data;
-    if (event.source !== window || event.origin !== window.location.origin) return;
-    if (data?.source !== SOURCE || data?.type !== "refetch-stream") return;
-    if (!lastDetail) return;
-    if (Date.now() - lastRefetchAt < REFETCH_QUIET_MS) return;
-    lastRefetchAt = Date.now();
-    const xhr = new XMLHttpRequest();
-    xhr.open(lastDetail.method, lastDetail.url);
-    xhr.send(lastDetail.body);
-  });
 
   window.tclLivePage = { pickStreamUrl };
 })();

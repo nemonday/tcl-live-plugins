@@ -18,10 +18,3 @@ window.addEventListener("message", (event) => {
   });
 });
 
-
-// 插件后台发来的「重取播放地址」指令（绑定切换后）：转给页面里的主环境钩子，让它重问一次直播详情接口
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type !== "refetch-stream") return false;
-  window.postMessage({ source: "tcl-live-plugin", type: "refetch-stream" }, window.location.origin);
-  return false;
-});

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "京东直播采集",
   "version": "0.7.8",
-  "description": "直播运营平台的京东我品采集插件：在开播电脑上选择本机负责的直播间，从京东直播后台页面取播放地址和弹幕、从大屏页取大盘指标报给后端。",
+  "description": "TCL 京东直播采集插件：只从京东直播页面抓数据，交给本机值守软件。",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -14,8 +14,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "京东直播采集",
-    "default_popup": "popup/popup.html",
+    "default_title": "京东直播采集（只采集）",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -23,30 +22,49 @@
       "128": "icons/icon-128.png"
     }
   },
-  "permissions": ["storage", "scripting", "alarms"],
-  "host_permissions": ["http://139.159.151.196/*", "http://127.0.0.1:8000/*", "https://jlive.jd.com/*"],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "https://jlive.jd.com/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://jlive.jd.com/my/room*"],
-      "js": ["jd-page/page-hook.js"],
+      "matches": [
+        "https://jlive.jd.com/my/room*"
+      ],
+      "js": [
+        "jd-page/page-hook.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://jlive.jd.com/my/room*"],
-      "js": ["jd-page/danmaku-hook.js"],
+      "matches": [
+        "https://jlive.jd.com/my/room*"
+      ],
+      "js": [
+        "jd-page/danmaku-hook.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://jlive.jd.com/bigScreen*"],
-      "js": ["jd-page/overview-hook.js"],
+      "matches": [
+        "https://jlive.jd.com/bigScreen*"
+      ],
+      "js": [
+        "jd-page/overview-hook.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://jlive.jd.com/my/room*", "https://jlive.jd.com/bigScreen*"],
-      "js": ["jd-page/page-bridge.js"],
+      "matches": [
+        "https://jlive.jd.com/my/room*",
+        "https://jlive.jd.com/bigScreen*"
+      ],
+      "js": [
+        "jd-page/page-bridge.js"
+      ],
       "run_at": "document_start"
     }
   ]

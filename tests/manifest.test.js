@@ -1,16 +1,15 @@
-// 清单文件的守卫测试：引用的文件都在、申请的主机和采集服务对得上
+// 清单文件的守卫测试：引用的文件都在、只申请本机值守软件和京东页面的访问权限
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ENVIRONMENTS } from "../jd-live-capture/tools/environments.js";
+import { LOCAL_CAPTURE_URL } from "../jd-live-capture/backend/local.js";
 
 const pluginDir = fileURLToPath(new URL("../jd-live-capture/", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${pluginDir}manifest.json`, "utf8"));
 
-test("清单：后台脚本、面板页面、图标都存在", () => {
+test("清单：后台脚本、图标都存在", () => {
   assert.ok(existsSync(pluginDir + manifest.background.service_worker));
-  assert.ok(existsSync(pluginDir + manifest.action.default_popup));
   for (const icon of Object.values(manifest.icons)) assert.ok(existsSync(pluginDir + icon));
   for (const icon of Object.values(manifest.action.default_icon)) assert.ok(existsSync(pluginDir + icon));
 });
@@ -26,14 +25,12 @@ test("清单：每个脚本 import 的文件都存在", () => {
   }
 });
 
-test("清单：每个采集服务的地址都已申请访问权限，否则面板连不上", () => {
-  for (const { baseUrl } of Object.values(ENVIRONMENTS)) {
-    assert.ok(manifest.host_permissions.includes(`${new URL(baseUrl).origin}/*`), `${baseUrl} 不在 host_permissions 里`);
-  }
+test("清单：只申请本机值守软件和京东页面的访问权限", () => {
+  assert.deepEqual([...manifest.host_permissions].sort(), ["http://127.0.0.1:8765/*", "https://jlive.jd.com/*"].sort());
+  assert.equal(new URL(LOCAL_CAPTURE_URL).origin, "http://127.0.0.1:8765");
 });
 
 test("清单：登记的页面脚本都存在，各自只放进说好的京东页面，而且这些网站都申请过访问权限", () => {
-  // 每个页面脚本该匹配的页面：中控台页的钩子只放中控台、大屏页的钩子只放大屏，桥接脚本两个页面都要放
   const expectedMatches = {
     "jd-page/page-hook.js": ["https://jlive.jd.com/my/room*"],
     "jd-page/danmaku-hook.js": ["https://jlive.jd.com/my/room*"],
@@ -48,9 +45,15 @@ test("清单：登记的页面脚本都存在，各自只放进说好的京东�
     }
   }
 });
-test("清单：定时报版本的闹钟权限已申请", () => {
-  assert.ok(manifest.permissions.includes("alarms"), "alarms 权限缺失，定时报到跑不起来");
+
+test("清单：绑定/设备/存储/闹钟这层妥协都退役了（没有存储权限、面板和旧服务目录）", () => {
+  assert.equal(manifest.permissions, undefined);
+  assert.equal(manifest.action.default_popup, undefined);
+  assert.equal(existsSync(pluginDir + "popup"), false);
+  assert.equal(existsSync(pluginDir + "services"), false);
+  assert.equal(existsSync(pluginDir + "tools"), false);
 });
-test("清单：版本号守卫是 0.7.8（发新版本只在 manifest.json 改这一处）", () => {
+
+test("清单：版本号守卫还是 0.7.8（发新版本只在 manifest.json 改这一处）", () => {
   assert.equal(manifest.version, "0.7.8");
 });
