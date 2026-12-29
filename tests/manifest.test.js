@@ -26,8 +26,8 @@ test("清单：每个脚本 import 的文件都存在", () => {
 });
 
 test("清单：只申请本机值守软件和京东页面的访问权限", () => {
-  assert.deepEqual([...manifest.host_permissions].sort(), ["http://127.0.0.1:8765/*", "https://jlive.jd.com/*"].sort());
-  assert.equal(new URL(LOCAL_CAPTURE_URL).origin, "http://127.0.0.1:8765");
+  assert.deepEqual([...manifest.host_permissions].sort(), ["http://127.0.0.1:18765/*", "https://jlive.jd.com/*"].sort());
+  assert.equal(new URL(LOCAL_CAPTURE_URL).origin, "http://127.0.0.1:18765");
 });
 
 test("清单：登记的页面脚本都存在，各自只放进说好的京东页面，而且这些网站都申请过访问权限", () => {
@@ -54,6 +54,6 @@ test("清单：绑定/设备/存储/闹钟这层妥协都退役了（没有存�
   assert.equal(existsSync(pluginDir + "tools"), false);
 });
 
-test("清单：版本号守卫是 0.8.0（发新版本只在 manifest.json 改这一处）", () => {
-  assert.equal(manifest.version, "0.8.0");
+test("清单：版本号守卫是 0.8.1（发新版本只在 manifest.json 改这一处）", () => {
+  assert.equal(manifest.version, "0.8.1");
 });

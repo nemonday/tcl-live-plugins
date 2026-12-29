@@ -9,7 +9,7 @@
 - 中控台页（`jlive.jd.com/my/room?id=…`）：从「直播详情」接口认播放地址，从「主播弹幕」长连接解析弹幕、报弹幕连接状态、判断下播。
 - 大屏页（`jlive.jd.com/bigScreen?id=…`）：把核心指标 / 近 5 分钟指标请求的 targets 补全，返回的指标交给值守软件。
 - 两个页面每 60 秒报一次「页面还开着」。
-- 抓到就发到本机：`http://127.0.0.1:8765/events`（JSON），**不再认识后端**。
+- 抓到就发到本机：`http://127.0.0.1:118765/events`（JSON），**不再认识后端**。
 
 不再做：选采集服务、选房间、绑定/解绑/强制绑定、设备码/抽屉、拒绝标记、每 30 秒向后端报到、同 URL/消息去重、分钟聚合、健康统计、插件更新后重挂桥/重取流。这些都在值守软件里；换直播间只动值守软件。没有数据时由 agent 看值守软件的采集健康去开/刷新页面。
 
@@ -29,7 +29,7 @@ tests/                  测试，目录和被测文件一一对应
 
 ## 安装（开发模式）
 
-1. 先在开播电脑上运行值守软件 `tcl-live-guard` 的本机接收服务（默认 `127.0.0.1:8765`）。
+1. 先在开播电脑上运行值守软件 `tcl-live-guard` 的本机接收服务（默认 `127.0.0.1:118765`）。
 2. Chrome 地址栏打开 `chrome://extensions/`，打开右上角的**开发者模式**。
 3. 点**加载已解压的扩展程序**，选本仓库的 `jd-live-capture/` 目录。
 4. 开播时打开京东直播后台页（`jlive.jd.com/my/room?id=…`）和大屏页（`jlive.jd.com/bigScreen?id=…`）。插件会自己把数据交给值守软件，不需要在插件里选房间或点绑定。
@@ -38,8 +38,8 @@ tests/                  测试，目录和被测文件一一对应
 
 ## 发布（GitHub Releases，软件从这里更新插件）
 
-1. 只改 `jd-live-capture/manifest.json` 里的 `version`（例如 `0.8.0`）。
-2. 提交后打 tag `v0.8.0` 并 push tag。
+1. 只改 `jd-live-capture/manifest.json` 里的 `version`（例如 `0.8.1`）。
+2. 提交后打 tag `v0.8.1` 并 push tag。
 3. `.github/workflows/release.yml` 会自动跑测试、打出 `jd-live-capture.zip`（manifest 在 zip 根目录）和 `index.json`（含 version、sizeKB、sha256），创建 GitHub Release。
 4. 值守软件读取固定地址 `https://github.com/nemonday/tcl-live-plugins/releases/latest/download/index.json`，和本机已装版本比较；`needs_update=true` 时再下载、校验 sha256、安装并重新加载扩展。
 
