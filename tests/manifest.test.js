@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { LOCAL_CAPTURE_URL } from "../jd-live-capture/backend/local.js";
 
 const pluginDir = fileURLToPath(new URL("../jd-live-capture/", import.meta.url));
@@ -19,7 +19,7 @@ test("清单：每个脚本 import 的文件都存在", () => {
   assert.ok(scripts.length >= 4, `只找到 ${scripts.length} 个脚本，遍历可能没生效`);
   for (const script of scripts) {
     for (const [, specifier] of readFileSync(pluginDir + script, "utf8").matchAll(/from "(\.{1,2}\/[^"]+)"/g)) {
-      const target = new URL(specifier, `file://${pluginDir}${script}`).pathname;
+      const target = fileURLToPath(new URL(specifier, pathToFileURL(pluginDir + script)));
       assert.ok(existsSync(target), `${script} 引用的 ${specifier} 不存在`);
     }
   }
