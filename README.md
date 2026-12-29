@@ -36,6 +36,15 @@ tests/                  测试，目录和被测文件一一对应
 5. 换直播间只改值守软件里的值守单元，插件不用做动作。
 6. 插件更新后，旧页面需要刷新（重挂桥/重取流已退役，由 agent 负责开/刷新页面）。
 
+## 发布（GitHub Releases，软件从这里更新插件）
+
+1. 只改 `jd-live-capture/manifest.json` 里的 `version`（例如 `0.8.0`）。
+2. 提交后打 tag `v0.8.0` 并 push tag。
+3. `.github/workflows/release.yml` 会自动跑测试、打出 `jd-live-capture.zip`（manifest 在 zip 根目录）和 `index.json`（含 version、sizeKB、sha256），创建 GitHub Release。
+4. 值守软件读取固定地址 `https://github.com/nemonday/tcl-live-plugins/releases/latest/download/index.json`，和本机已装版本比较；`needs_update=true` 时再下载、校验 sha256、安装并重新加载扩展。
+
+不再需要更新 `tcl-live-ops` 里的插件清单 / 版本文件；后端只接收数据。
+
 ## 测试
 
 ```bash

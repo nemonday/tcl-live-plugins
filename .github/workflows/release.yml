@@ -1,0 +1,38 @@
+name: Release plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Test
+        run: npm test
+      - name: Check tag matches manifest version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node --input-type=module -e 'import fs from "node:fs"; console.log(JSON.parse(fs.readFileSync("jd-live-capture/manifest.json","utf8")).version)')
+          test "v${version}" = "${GITHUB_REF_NAME}"
+      - name: Build release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          (cd jd-live-capture && zip -qr ../release/jd-live-capture.zip .)
+          node scripts/make-release-index.mjs
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release/jd-live-capture.zip release/index.json \
+            --title "京东直播采集 ${GITHUB_REF_NAME}" --notes "自动发布：${GITHUB_REF_NAME}"

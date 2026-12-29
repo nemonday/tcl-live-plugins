@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "京东直播采集",
-  "version": "0.7.8",
+  "version": "0.8.0",
   "description": "TCL 京东直播采集插件：只从京东直播页面抓数据，交给本机值守软件。",
   "icons": {
     "16": "icons/icon-16.png",

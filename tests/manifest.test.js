@@ -54,6 +54,6 @@ test("清单：绑定/设备/存储/闹钟这层妥协都退役了（没有存�
   assert.equal(existsSync(pluginDir + "tools"), false);
 });
 
-test("清单：版本号守卫还是 0.7.8（发新版本只在 manifest.json 改这一处）", () => {
-  assert.equal(manifest.version, "0.7.8");
+test("清单：版本号守卫是 0.8.0（发新版本只在 manifest.json 改这一处）", () => {
+  assert.equal(manifest.version, "0.8.0");
 });
