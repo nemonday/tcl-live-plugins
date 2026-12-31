@@ -122,5 +122,5 @@ test("页面脚本每 60 秒喊一次「中控台页还开着」给插件", () =
   const alive = page.timers.find((t) => t.ms === 60000);
   assert.ok(alive, "没挂 60 秒心跳定时器");
   alive.fn();
-  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "page-alive", page: "myroom" }]);
+  assert.deepEqual(plain(page.posted), [{ source: "tcl-live-plugin", type: "page-alive", page: "myroom", page_url: "https://jlive.jd.com/my/room?id=49714559" }]);
 });

@@ -54,7 +54,7 @@
 
   // 用途：每 60 秒喊一声「大屏页还开着」给同页面里插件自己的脚本。页面关了脚本自然没了，停发就是「没开」
   function announceAlive() {
-    window.postMessage({ source: SOURCE, type: "page-alive", page: "bigscreen" }, window.location.origin);
+    window.postMessage({ source: SOURCE, type: "page-alive", page: "bigscreen", page_url: window.location.href }, window.location.origin);
   }
   setInterval(announceAlive, ALIVE_INTERVAL_MS);
 

@@ -11,7 +11,7 @@ window.addEventListener("message", (event) => {
     comment: { msgId: data.msgId, nick: data.nick, content: data.content, occurredAt: data.occurredAt },
   });
   if (data.type === "livestatus") chrome.runtime.sendMessage({ type: "page-livestatus", state: data.state });
-  if (data.type === "page-alive") chrome.runtime.sendMessage({ type: "page-alive", page: data.page });
+  if (data.type === "page-alive") chrome.runtime.sendMessage({ type: "page-alive", page: data.page, pageUrl: data.page_url });
   if (data.type === "danmaku-health") chrome.runtime.sendMessage({
     type: "danmaku-health",
     wsConnected: data.ws_connected, frames: data.frames, lastFrameAt: data.lastAt,

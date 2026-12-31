@@ -22,8 +22,8 @@ test("页面消息映射成值守软件事件", () => {
   }, version), {
     type: "comment", msg_id: "m1", nick: "n", content: "hi", occurred_at: "2026-12-29T03:00:00Z", plugin_version: version,
   });
-  assert.deepEqual(toLocalEvent({ type: "page-alive", page: "myroom" }, version),
-    { type: "page-alive", page: "myroom", plugin_version: version });
+  assert.deepEqual(toLocalEvent({ type: "page-alive", page: "myroom", pageUrl: "https://jlive.jd.com/my/room?id=1" }, version),
+    { type: "page-alive", page: "myroom", page_url: "https://jlive.jd.com/my/room?id=1", plugin_version: version });
   assert.deepEqual(toLocalEvent({
     type: "danmaku-health", wsConnected: true, frames: 3, lastFrameAt: 1000,
   }, version), {

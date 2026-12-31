@@ -26,9 +26,9 @@
     if (url) window.postMessage({ source: SOURCE, type: "stream", url }, window.location.origin);
   }
 
-  // 用途：每 60 秒喊一声「中控台页还开着」给同页面里插件自己的脚本。页面关了脚本自然没了，停发就是「没开」
+  // 用途：每 60 秒喊一声「中控台页还开着、是哪个场次（地址里的 id）」给同页面里插件自己的脚本。页面关了脚本自然没了，停发就是「没开」
   function announceAlive() {
-    window.postMessage({ source: SOURCE, type: "page-alive", page: "myroom" }, window.location.origin);
+    window.postMessage({ source: SOURCE, type: "page-alive", page: "myroom", page_url: window.location.href }, window.location.origin);
   }
   setInterval(announceAlive, ALIVE_INTERVAL_MS);
 

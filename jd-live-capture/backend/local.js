@@ -23,7 +23,7 @@ export function toLocalEvent(message, pluginVersion) {
     case "page-livestatus":
       return message.state === "offline" ? { type: "offline", plugin_version: pluginVersion } : null;
     case "page-alive":
-      return { type: "page-alive", page: message.page, plugin_version: pluginVersion };
+      return { type: "page-alive", page: message.page, page_url: message.pageUrl || "", plugin_version: pluginVersion };
     case "danmaku-health":
       return {
         type: "danmaku-health", ws_connected: message.wsConnected === true,

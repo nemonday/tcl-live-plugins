@@ -59,6 +59,6 @@ test("清单：保留只读状态面板（点插件图标能看连接/采集状�
   }
 });
 
-test("清单：版本号守卫是 0.8.2（发新版本只在 manifest.json 改这一处）", () => {
-  assert.equal(manifest.version, "0.8.2");
+test("清单：版本号守卫是 0.8.3（发新版本只在 manifest.json 改这一处）", () => {
+  assert.equal(manifest.version, "0.8.3");
 });
